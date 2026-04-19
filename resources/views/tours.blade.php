@@ -1,15 +1,27 @@
 @extends('layout')
 @section('page-title', 'Популярні напрямки')
 @section('page-content')
-    <div class="container mb-4 text-end">
-        <a href="{{ route('resorts.create') }}" class="btn btn-danger">Додати новий курорт</a>
-    </div>
+<div class="container mb-4 text-end">
+    @auth
+        @if(Auth::user()->isAdmin())
+            <a href="{{ route('resorts.create') }}" class="btn btn-danger">Додати новий курорт</a>
+        @endif
+    @endauth
+</div>
 
-    <div class="row row-cols-1 row-cols-md-3 g-4">
+<div class="row row-cols-1 row-cols-md-3 g-4">
     @foreach($resorts as $resort)
     <div class="col">
         <div class="card h-100 shadow-sm border-0">
             <img src="{{ asset('assets/resorts/' . $resort->image) }}" class="card-img-top" alt="{{ $resort->name }}">
+
+            <div class="d-flex justify-content-between align-items-center mt-3">
+                <p class="fw-bold text-primary fs-4 mb-0">{{ $resort->price }}$</p>
+    
+                    <div class="btn-group">
+                        <a href="{{ route('resorts.show', $resort->id) }}" class="btn btn-outline-info btn-sm">Галерея</a>
+                    </div>
+            </div>
             
             <div class="card-body">
                 <h5 class="card-title">{{ $resort->name }}</h5>
@@ -38,5 +50,5 @@
         </div>
     </div>
     @endforeach
-    </div>
+</div>
 @endsection

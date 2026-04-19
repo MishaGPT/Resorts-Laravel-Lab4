@@ -11,5 +11,10 @@ class Resort extends Model
 
     protected $table = 'resorts';
 
-    protected $fillable = ['name', 'description', 'price', 'rating', 'image', 'long_description'];
+    protected $fillable = ['name', 'price', 'image', 'description', 'long_description'];
+
+    public function images()
+    {
+        return $this->hasMany(Image::class);
+    }
 }
