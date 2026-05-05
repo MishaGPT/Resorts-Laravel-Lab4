@@ -23,6 +23,92 @@
         </div>
     </div>
 
+    {{-- Блок інформації про лайнер та маршрут --}}
+@if($resort->ship_name || $resort->itinerary)
+<div class="cruise-details-section mt-5 mb-5">
+    <hr style="border: 1px solid #000; opacity: 1;">
+    
+    <div class="row">
+        {{-- Дані про лайнер --}}
+        <div class="col-md-4">
+            <h4 class="fw-bold text-uppercase" style="letter-spacing: 1px;">Про лайнер</h4>
+            <div class="p-3" style="border: 2px solid #4db6ac; background: #f0fdfa;">
+                <p class="mb-1 text-muted small text-uppercase fw-bold">Назва судна:</p>
+                <p class="fw-bold fs-5 text-uppercase">{{ $resort->ship_name ?? 'Інформація уточнюється' }}</p>
+                
+                <p class="mb-1 text-muted small text-uppercase fw-bold">Клас:</p>
+                <p class="fw-bold">{{ $resort->ship_class ?? 'Стандарт' }}</p>
+            </div>
+        </div>
+
+        {{-- Маршрут круїзу --}}
+        <div class="col-md-8">
+            <h4 class="fw-bold text-uppercase" style="letter-spacing: 1px;">Програма подорожі</h4>
+            <div class="p-3" style="border: 2px solid #000; background: #fff;">
+                @if($resort->itinerary)
+                    {{-- Використовуємо nl2br для збереження переносів рядків з адмінки --}}
+                    <p style="white-space: pre-line; line-height: 1.8;">{!! nl2br(e($resort->itinerary)) !!}</p>
+                @else
+                    <p class="text-muted italic">Детальний маршрут буде додано найближчим часом.</p>
+                @endif
+            </div>
+        </div>
+    </div>
+</div>
+@endif
+
+    <div class="container mt-5">
+    <hr style="border: 1px solid #000; opacity: 1;">
+    <h3 class="fw-bold text-uppercase mb-4">Відгуки клієнтів</h3>
+
+    <!-- Список існуючих відгуків -->
+    <div class="mb-5">
+        @forelse($resort->reviews as $review)
+            <div class="p-3 mb-3" style="border: 2px solid #000; background: #f9f9f9;">
+                <div class="d-flex justify-content-between align-items-center">
+                    <strong class="text-uppercase">{{ $review->user_name }}</strong>
+                    <span class="badge bg-dark rounded-0">Оцінка: {{ $review->rating }}/5</span>
+                </div>
+                <p class="mt-2 mb-0">{{ $review->comment }}</p>
+                <small class="text-muted">{{ $review->created_at->format('d.m.Y') }}</small>
+            </div>
+        @empty
+            <p>Відгуків ще немає. Будьте першим!</p>
+        @endforelse
+    </div>
+    <div class="p-4 shadow-sm" style="background-color: #4db6ac; border: 2px solid #000;">
+        <h4 class="fw-bold text-uppercase mb-3">Залишити відгук</h4>
+        <form action="{{ route('reviews.store', $resort->id) }}" method="POST">
+            @csrf
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <label class="fw-bold small text-uppercase">Ваше ім'я</label>
+                    <input type="text" name="user_name" class="form-control rounded-0" value="{{ Auth::user() ? Auth::user()->name : '' }}" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="fw-bold small text-uppercase">Оцінка</label>
+                    <select name="rating" class="form-control rounded-0">
+                        <option value="5">5 - Відмінно</option>
+                        <option value="4">4 - Добре</option>
+                        <option value="3">3 - Задовільно</option>
+                        <option value="2">2 - Погано</option>
+                        <option value="1">1 - Жахливо</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label class="fw-bold small text-uppercase">Ваш коментар</label>
+                    <textarea name="comment" class="form-control rounded-0" rows="3" required></textarea>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-dark rounded-0 fw-bold text-uppercase px-4 py-2">
+                        Опублікувати відгук
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
     <hr class="my-5">
 
     {{-- Секція Галереї (Лабораторна №6 + Авторизація Лаби №7) --}}
@@ -38,7 +124,6 @@
             @endif
         @endauth
     </div>
-
     <div class="row row-cols-1 row-cols-md-3 g-4">
         @forelse($resort->images as $photo)
             <div class="col">

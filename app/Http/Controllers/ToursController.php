@@ -4,34 +4,54 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Resort;
-use App\Models\Image; // Додано для Лаби 6
+use App\Models\Image; 
+use App\Models\SpecialOffer; // Додав імпорт моделі оферів
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Validator;
 
 class ToursController extends Controller
 {
     /**
-     * Головна сторінка: список усіх курортів
+     * Головна сторінка з пошуком та спецпропозиціями
      */
-    public function index() 
+    public function index(Request $request)
     {
-        $resorts = Resort::all(); 
+        $query = Resort::query();
+
+        if ($request->filled('search')) {
+            $query->where('name', 'like', '%' . $request->search . '%');
+        }
+
+        $resorts = $query->get();
+        $specialOffers = SpecialOffer::all(); 
+
         return view('tours', [
             'resorts' => $resorts,
+            'specialOffers' => $specialOffers,
             'pageTitle' => 'Популярні напрямки'
         ]);
     }
 
     /**
-     * Сторінка створення нового курорту
+     * Чиста сторінка "Всі тури" без зайвих блоків
      */
+    public function allTours()
+    {
+        $resorts = Resort::all();
+        
+        return view('all_tours', [
+            'resorts' => $resorts,
+            'pageTitle' => 'Всі тури'
+        ]);
+    }
+
     public function create()
     {
         return view('resorts.create');
     }
 
     /**
-     * Збереження нового курорту (Лаба 5: Валідація)
+     * Збереження (Додано нові поля круїзу)
      */
     public function store(Request $request) 
     {
@@ -40,20 +60,17 @@ class ToursController extends Controller
             'description' => 'required',
             'price' => 'required|numeric',
             'image' => 'required|image',
-            'long_description' => 'required'
+            'long_description' => 'required',
+            // Валідація нових полів
+            'ship_name' => 'nullable|string',
+            'ship_class' => 'nullable|string',
+            'itinerary' => 'nullable|string'
         ];
 
-        $messages = [
-            'name.required' => 'Назва туру не може бути пустою.',
-            'name.min' => 'Назва має містити хоча б 3 символи.',
-            'price.numeric' => 'Ціна повинна бути числом.',
-            'image.image' => 'Обраний файл повинен бути зображенням.'
-        ];
-
-        $validator = Validator::make($request->all(), $rules, $messages);
+        $validator = Validator::make($request->all(), $rules);
 
         if ($validator->fails()) {
-            return redirect('resorts.create')
+            return redirect()->route('resorts.create')
                 ->withErrors($validator)
                 ->withInput();
         }
@@ -63,6 +80,11 @@ class ToursController extends Controller
         $resort->description = $request->description;
         $resort->price = $request->price;
         $resort->long_description = $request->long_description;
+        
+        // Збереження нових полів
+        $resort->ship_name = $request->ship_name;
+        $resort->ship_class = $request->ship_class;
+        $resort->itinerary = $request->itinerary;
 
         if ($request->hasFile('image')) {
             $file = $request->file('image');
@@ -75,13 +97,10 @@ class ToursController extends Controller
         return redirect('/tours');
     }
 
-    /**
-     * Сторінка одного курорту (Лаба 6: вивід галереї фото)
-     */
     public function show($id)
     {
-        $resort = Resort::with('images')->find($id); // Завантажуємо разом із фото
-        $allResorts = Resort::all(); // Потрібно для списку переміщення фото
+        $resort = Resort::with(['images', 'reviews'])->find($id); // Додав завантаження відгуків
+        $allResorts = Resort::all(); 
         
         return view('resorts/show', [
             'resort' => $resort,
@@ -89,9 +108,6 @@ class ToursController extends Controller
         ]);
     }
 
-    /**
-     * Сторінка редагування
-     */
     public function edit($id)
     {
         $resort = Resort::find($id);
@@ -99,7 +115,7 @@ class ToursController extends Controller
     }
 
     /**
-     * Оновлення даних (Лаба 5: Валідація)
+     * Оновлення (Додано нові поля круїзу)
      */
     public function update(Request $request, $id)
     {
@@ -108,7 +124,10 @@ class ToursController extends Controller
             'description' => 'required',
             'price' => 'required|numeric',
             'image' => 'nullable|image',
-            'long_description' => 'required'
+            'long_description' => 'required',
+            'ship_name' => 'nullable|string',
+            'ship_class' => 'nullable|string',
+            'itinerary' => 'nullable|string'
         ];
 
         $validator = Validator::make($request->all(), $rules);
@@ -124,6 +143,11 @@ class ToursController extends Controller
         $resort->description = $request->description;
         $resort->price = $request->price;
         $resort->long_description = $request->long_description;
+        
+        // Оновлення нових полів
+        $resort->ship_name = $request->ship_name;
+        $resort->ship_class = $request->ship_class;
+        $resort->itinerary = $request->itinerary;
 
         if ($request->hasFile('image')) {
             $file = $request->file('image');
@@ -136,9 +160,6 @@ class ToursController extends Controller
         return redirect('/tours');
     }
 
-    /**
-     * Видалення курорту
-     */
     public function destroy($id)
     {
         $resort = Resort::find($id);
@@ -146,21 +167,14 @@ class ToursController extends Controller
         return redirect('/tours');
     }
 
-    /**
-     * Форма бронювання
-     */
     public function bookingForm($id)
     {
         $resort = Resort::find($id);
         return view('resorts/booking', compact('resort'));
     }
 
-    /**
-     * Обробка бронювання
-     */
     public function storeBooking(Request $request)
     {
-        // Тут може бути логіка збереження в базу або відправки на пошту
         return view('resorts/success');
     }
 }

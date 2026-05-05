@@ -24,6 +24,10 @@ Route::middleware(['auth'])->group(function () {
 
     Route::resource('resorts.images', ImageController::class)->shallow()->except(['index', 'show', 'edit', 'update']);
     Route::post('/images/{image}/move', [ImageController::class, 'move'])->name('images.move');
+
+    Route::post('/resorts/{id}/reviews', [App\Http\Controllers\ReviewController::class, 'store'])->name('reviews.store');
+    
+    Route::get('/all-tours', [App\Http\Controllers\ToursController::class, 'allTours'])->name('tours.all');
 });
 
 Route::get('/resorts/{resort}', [ToursController::class, 'show'])->name('resorts.show');
